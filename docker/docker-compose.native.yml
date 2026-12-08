@@ -1,0 +1,60 @@
+services:
+  cli:
+    image: ${PREFLIGHT_IMAGE:-preflight:local}
+    pull_policy: never
+    entrypoint: ["preflight"]
+    working_dir: /workspace
+    stdin_open: true
+    tty: true
+    environment:
+      HOME: /tmp/preflight-home
+      # Docker creates /tmp/preflight-home as root:root, so $HOME is not
+      # writable by the --user the container runs as (issue #4207). Keep the
+      # HuggingFace/XDG caches on the bind-mounted workspace instead.
+      HF_HOME: /tmp/preflight-home/.preflight/cache/huggingface
+      XDG_CACHE_HOME: /tmp/preflight-home/.preflight/cache
+      # Canonical Preflight filesystem contract (issue #175). Forwarded into
+      # the container so the proxy resolves state/config to the bind-mounted
+      # /tmp/preflight-home/.preflight path. PREFLIGHT_WORKSPACE (above) remains
+      # the Docker bind-mount source and is intentionally different.
+      PREFLIGHT_WORKSPACE_DIR: /tmp/preflight-home/.preflight
+      PREFLIGHT_CONFIG_DIR: /tmp/preflight-home/.preflight/config
+    volumes:
+      - ${PREFLIGHT_WORKSPACE:-.}:/workspace
+      - ${PREFLIGHT_HOST_HOME:?set PREFLIGHT_HOST_HOME}/.preflight:/tmp/preflight-home/.preflight
+      - ${PREFLIGHT_HOST_HOME:?set PREFLIGHT_HOST_HOME}/.claude:/tmp/preflight-home/.claude
+      - ${PREFLIGHT_HOST_HOME:?set PREFLIGHT_HOST_HOME}/.codex:/tmp/preflight-home/.codex
+      - ${PREFLIGHT_HOST_HOME:?set PREFLIGHT_HOST_HOME}/.gemini:/tmp/preflight-home/.gemini
+    command: ["--help"]
+
+  proxy:
+    image: ${PREFLIGHT_IMAGE:-preflight:local}
+    pull_policy: never
+    entrypoint: ["preflight", "proxy"]
+    working_dir: /workspace
+    restart: unless-stopped
+    environment:
+      HOME: /tmp/preflight-home
+      # See the `cli` service above (issue #4207).
+      HF_HOME: /tmp/preflight-home/.preflight/cache/huggingface
+      XDG_CACHE_HOME: /tmp/preflight-home/.preflight/cache
+      PREFLIGHT_HOST: 0.0.0.0
+      PREFLIGHT_PROXY_TOKEN: ${PREFLIGHT_PROXY_TOKEN:-}
+      # The container binds 0.0.0.0 so the loopback publication below can reach
+      # it; the proxy refuses that bind without a token unless the operator
+      # acknowledges it. This file always publishes on 127.0.0.1, so it does.
+      # Irrelevant (and harmless) once PREFLIGHT_PROXY_TOKEN is set.
+      PREFLIGHT_ALLOW_UNAUTHENTICATED_BIND: "1"
+      # Canonical Preflight filesystem contract (issue #175). See `cli` service
+      # above for rationale.
+      PREFLIGHT_WORKSPACE_DIR: /tmp/preflight-home/.preflight
+      PREFLIGHT_CONFIG_DIR: /tmp/preflight-home/.preflight/config
+    ports:
+      - "127.0.0.1:${PREFLIGHT_PORT:-8787}:${PREFLIGHT_PORT:-8787}"
+    volumes:
+      - ${PREFLIGHT_WORKSPACE:-.}:/workspace
+      - ${PREFLIGHT_HOST_HOME:?set PREFLIGHT_HOST_HOME}/.preflight:/tmp/preflight-home/.preflight
+      - ${PREFLIGHT_HOST_HOME:?set PREFLIGHT_HOST_HOME}/.claude:/tmp/preflight-home/.claude
+      - ${PREFLIGHT_HOST_HOME:?set PREFLIGHT_HOST_HOME}/.codex:/tmp/preflight-home/.codex
+      - ${PREFLIGHT_HOST_HOME:?set PREFLIGHT_HOST_HOME}/.gemini:/tmp/preflight-home/.gemini
+    command: ["--host", "0.0.0.0", "--port", "${PREFLIGHT_PORT:-8787}"]

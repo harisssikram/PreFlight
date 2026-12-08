@@ -1,0 +1,17 @@
+{
+  "name": "preflight-snip",
+  "version": "0.45.0",
+  "description": "Watch Preflight snip tokens off every Claude Code request: an animated band, a /preflight log and a running total.",
+  "author": {
+    "name": "Headroom Contributors",
+    "url": "https://github.com/headroomlabs-ai/headroom"
+  },
+  "keywords": [
+    "preflight",
+    "claude-code",
+    "tokens",
+    "compression",
+    "mod"
+  ],
+  "types": "./types/index.d.ts"
+}

@@ -1,0 +1,31 @@
+{
+  "description": "Preflight plugin hooks — ensure the local Preflight runtime is available for initialized agents.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c '[ -n \"${CLAUDE_PLUGIN_ROOT:-}\" ] && launcher=\"${CLAUDE_PLUGIN_ROOT}/bin/preflight-hook.sh\" && [ -r \"$launcher\" ] && exec sh \"$launcher\"; exec preflight init hook ensure'",
+            "powershell": "preflight init hook ensure",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c '[ -n \"${CLAUDE_PLUGIN_ROOT:-}\" ] && launcher=\"${CLAUDE_PLUGIN_ROOT}/bin/preflight-hook.sh\" && [ -r \"$launcher\" ] && exec sh \"$launcher\"; exec preflight init hook ensure'",
+            "powershell": "preflight init hook ensure",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}
