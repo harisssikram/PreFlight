@@ -1,0 +1,5 @@
+{
+  "name": "preflight-beacon",
+  "private": true,
+  "type": "module"
+}

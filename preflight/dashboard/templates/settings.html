@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preflight Settings</title>
+    <script>
+        document.documentElement.classList.toggle('dark', localStorage.getItem('preflight-console-theme') === 'dark');
+    </script>
+    <link rel="stylesheet" href="/dashboard/static/console.css">
+    <script src="/dashboard/static/alpine.min.js" defer></script>
+    <style>
+        /* Preflight settings design follows unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
+           https://heydamir.design/unslop · https://creativecommons.org/licenses/by/4.0/ */
+        [x-cloak] { display: none !important; }
+
+        .console-settings {
+            min-width: 0;
+            min-height: 100vh;
+            margin: 0;
+            background: var(--console-bg, #f8f5ee);
+            color: var(--console-text, #2e261f);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .console-settings :focus-visible {
+            outline: 2px solid var(--console-accent, #9b422e);
+            outline-offset: 3px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .console-settings *, .console-settings *::before, .console-settings *::after {
+                transition-duration: 0s !important;
+                animation-duration: 0s !important;
+                scroll-behavior: auto !important;
+            }
+        }
+
+        .settings-header {
+            border-bottom: 1px solid var(--console-border);
+            background: var(--console-surface);
+        }
+        .settings-header-inner, .settings-main {
+            box-sizing: border-box;
+            width: 100%;
+            margin-inline: auto;
+            padding-inline: 24px;
+        }
+        .settings-header-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 64px;
+            max-width: 1200px;
+        }
+        .settings-brand, .settings-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+        .settings-brand { color: var(--console-text); }
+        .settings-back { color: var(--console-secondary); }
+        .settings-main {
+            max-width: 960px;
+            padding-block: 40px 48px;
+        }
+        .settings-intro { margin-bottom: 24px; }
+        .settings-intro h1 {
+            margin: 0 0 8px;
+            font-size: clamp(28px, 4vw, 36px);
+            font-weight: 660;
+            line-height: 1.15;
+            letter-spacing: -.04em;
+        }
+        .settings-intro p { margin: 0; color: var(--console-secondary); }
+        .settings-tabs {
+            display: flex;
+            gap: 4px;
+            width: fit-content;
+            max-width: 100%;
+            margin-bottom: 20px;
+            padding: 4px;
+            border: 1px solid var(--console-border);
+            border-radius: 12px;
+            background: var(--console-raised);
+        }
+        .settings-tab {
+            min-height: 36px;
+            padding-inline: 12px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--console-secondary);
+            font: inherit;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 140ms, border-color 140ms, color 140ms;
+        }
+        .settings-tab:hover { color: var(--console-text); }
+        .settings-tab[aria-selected="true"] {
+            border-color: var(--console-border);
+            background: var(--console-surface);
+            color: var(--console-accent);
+        }
+        .settings-group {
+            margin-bottom: 16px;
+            padding: 20px 24px 4px;
+        }
+        .settings-group h2 {
+            margin: 0;
+            padding-bottom: 12px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        .settings-row {
+            padding-block: 16px;
+            border-top: 1px solid var(--console-border);
+        }
+        .settings-field {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(160px, 32%);
+            align-items: center;
+            gap: 16px;
+        }
+        .settings-field > span, .settings-input { min-width: 0; }
+        .settings-label, .settings-help { display: block; }
+        .settings-label { font-weight: 500; }
+        .settings-help {
+            margin-top: 4px;
+            color: var(--console-secondary);
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+        .settings-input {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 40px;
+            padding: 8px 12px;
+            border: 1px solid var(--console-border);
+            border-radius: 8px;
+            background: var(--console-raised);
+            color: var(--console-text);
+            font: inherit;
+        }
+        .settings-input[aria-invalid="true"] { border-color: var(--console-danger); }
+        .settings-input:disabled, .settings-checkbox:disabled { opacity: .58; cursor: not-allowed; }
+        .settings-checkbox {
+            justify-self: end;
+            width: 20px;
+            height: 20px;
+            margin: 0 8px 0 0;
+            accent-color: var(--console-accent);
+            cursor: pointer;
+        }
+        .settings-hint, .settings-field-error {
+            margin: 8px 0 0;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+        .settings-hint, .settings-notice.caution { color: var(--console-warning); }
+        .settings-field-error, .settings-notice.error { color: var(--console-danger); }
+        .settings-clear {
+            display: block;
+            margin: 4px 0 0 auto;
+            padding: 4px 0;
+            border: 0;
+            background: transparent;
+            color: var(--console-danger);
+            font: inherit;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .settings-clear:hover, .settings-back:hover { text-decoration: underline; }
+        .settings-notice { margin-bottom: 16px; padding: 12px 16px; }
+        .settings-notice p { margin: 0; }
+        .settings-notice p + p { margin-top: 8px; }
+        .settings-apply-command {
+            display: block;
+            margin-top: 8px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: var(--console-raised);
+            color: var(--console-text);
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+            user-select: all;
+        }
+        .settings-actions {
+            position: sticky;
+            z-index: 1;
+            bottom: max(12px, env(safe-area-inset-bottom));
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border: 1px solid var(--console-border);
+            border-radius: 12px;
+            background: var(--console-surface);
+        }
+        .settings-row :is(input, select, button) { scroll-margin-bottom: 96px; }
+        .settings-status { color: var(--console-secondary); font-size: 13px; }
+        .settings-status:not(:empty) { margin-inline-start: 4px; }
+        .settings-loading { color: var(--console-secondary); }
+
+        @media (max-width: 600px) {
+            .settings-header-inner, .settings-main { padding-inline: 16px; }
+            .settings-header-inner { min-height: 56px; }
+            .settings-main { padding-block: 28px 32px; }
+            .settings-group { padding-inline: 16px; }
+            .settings-field { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+            .settings-field.is-toggle { grid-template-columns: minmax(0, 1fr) auto; gap: 16px; }
+            .settings-clear { margin-inline-start: 0; }
+            .settings-status:not(:empty) { flex-basis: 100%; margin: 4px 0 0; }
+        }
+    </style>
+</head>
+<!-- Alpine calls the data object's init method. -->
+<body class="console-page console-settings" x-data="settingsPage()">
+    <header class="settings-header">
+        <div class="settings-header-inner">
+            <a href="/dashboard" class="console-wordmark settings-brand">
+                <svg class="console-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                    <rect width="32" height="32" rx="6" fill="var(--console-accent)"/>
+                    <path d="M11 8H7v16h4m10-16h4v16h-4m-10-9h10m-8 4h6" stroke="var(--console-accent-ink)" stroke-width="2"/>
+                </svg>
+                Preflight
+            </a>
+            <a href="/dashboard" class="console-control settings-back">
+                <svg class="console-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m12 19-7-7 7-7M5 12h14"/>
+                </svg>
+                Dashboard
+            </a>
+        </div>
+    </header>
+
+    <main class="settings-main">
+        <div class="settings-intro">
+            <h1>Proxy settings</h1>
+            <p>Changes take effect when the proxy restarts.</p>
+        </div>
+
+        <p class="settings-loading" role="status" x-show="!loaded && !loadError">Loading settings…</p>
+        <template x-if="loadError">
+            <div class="console-panel settings-notice error" role="alert">
+                <p x-text="loadError"></p>
+            </div>
+        </template>
+
+        <template x-if="banner">
+            <div class="console-panel settings-notice caution" role="status">
+                <p x-text="banner"></p>
+                <template x-if="applyMode === 'docker' && applyCommand">
+                    <code class="settings-apply-command" x-text="applyCommand"></code>
+                </template>
+            </div>
+        </template>
+
+        <form @submit.prevent x-cloak x-show="loaded">
+            <div class="settings-tabs" role="tablist" aria-label="Settings groups"
+                 @keydown.right.prevent="activateTab(activeTab === 'basic' ? 'advanced' : 'basic', true)"
+                 @keydown.left.prevent="activateTab(activeTab === 'basic' ? 'advanced' : 'basic', true)"
+                 @keydown.home.prevent="activateTab('basic', true)"
+                 @keydown.end.prevent="activateTab('advanced', true)">
+                <button type="button" class="settings-tab" id="settings-basic-tab" role="tab"
+                        aria-controls="settings-panel" x-ref="basicTab" @click="activateTab('basic')"
+                        :tabindex="activeTab === 'basic' ? 0 : -1"
+                        :aria-selected="activeTab === 'basic'">General</button>
+                <button type="button" class="settings-tab" id="settings-advanced-tab" role="tab"
+                        aria-controls="settings-panel" x-ref="advancedTab" @click="activateTab('advanced')"
+                        :tabindex="activeTab === 'advanced' ? 0 : -1"
+                        :aria-selected="activeTab === 'advanced'">Advanced</button>
+            </div>
+
+            <div id="settings-panel" role="tabpanel" :aria-labelledby="'settings-' + activeTab + '-tab'">
+                <template x-for="group in groups.filter(g => fieldsIn(g).length > 0)" :key="group">
+                    <section class="console-panel settings-group">
+                        <h2 x-text="group"></h2>
+                        <template x-for="field in fieldsIn(group)" :key="field.key">
+                            <div class="settings-row">
+                                <label class="settings-field" :class="{ 'is-toggle': field.type === 'bool' }">
+                                    <span>
+                                        <span class="settings-label" :id="'setting-label-' + field.key"
+                                              x-text="field.label"></span>
+                                        <span class="settings-help" :id="'setting-help-' + field.key"
+                                              x-show="field.help" x-text="field.help"></span>
+                                    </span>
+                                    <template x-if="field.type === 'bool'">
+                                        <input type="checkbox" class="settings-checkbox"
+                                               :aria-labelledby="'setting-label-' + field.key"
+                                               :aria-describedby="descriptionIds(field)"
+                                               :aria-invalid="!!fieldErrors[field.key]"
+                                               :disabled="isLocked(field)"
+                                               x-model="values[field.key]">
+                                    </template>
+                                    <template x-if="field.type === 'enum'">
+                                        <select class="settings-input"
+                                                :aria-labelledby="'setting-label-' + field.key"
+                                                :aria-describedby="descriptionIds(field)"
+                                                :aria-invalid="!!fieldErrors[field.key]"
+                                                :disabled="isLocked(field)"
+                                                x-model="values[field.key]">
+                                            <!-- Options render after the select model initializes. -->
+                                            <template x-for="choice in field.choices" :key="choice">
+                                                <option :value="choice" x-text="choice"
+                                                        :selected="choice === values[field.key]"></option>
+                                            </template>
+                                        </select>
+                                    </template>
+                                    <template x-if="field.type === 'int' || field.type === 'float'">
+                                        <input type="number" class="settings-input"
+                                               :aria-labelledby="'setting-label-' + field.key"
+                                               :aria-describedby="descriptionIds(field)"
+                                               :aria-invalid="!!fieldErrors[field.key]"
+                                               :step="field.type === 'float' ? 'any' : '1'"
+                                               :min="field.minimum" :max="field.maximum"
+                                               :disabled="isLocked(field)"
+                                               x-model.number="values[field.key]">
+                                    </template>
+                                    <template x-if="field.type === 'str' || field.type === 'header-map'">
+                                        <input :type="field.secret ? 'password' : 'text'"
+                                               class="settings-input"
+                                               :aria-labelledby="'setting-label-' + field.key"
+                                               :aria-describedby="descriptionIds(field)"
+                                               :aria-invalid="!!fieldErrors[field.key]"
+                                               :disabled="isLocked(field)"
+                                               x-model="values[field.key]"
+                                               @input="delete clearedKeys[field.key]">
+                                    </template>
+                                </label>
+                                <template x-if="field.secret && !isLocked(field)">
+                                    <button type="button" @click="values[field.key] = ''; clearedKeys[field.key] = true"
+                                            class="settings-clear">
+                                        Clear stored value
+                                    </button>
+                                </template>
+                                <template x-if="field.manifest_managed && manifestManaged">
+                                    <p class="settings-hint" :id="'setting-lock-' + field.key">
+                                        Managed by the install manifest. Change it with <code>preflight install</code>.
+                                    </p>
+                                </template>
+                                <template x-if="field.env_override && !(field.manifest_managed && manifestManaged)">
+                                    <p class="settings-hint" :id="'setting-lock-' + field.key">
+                                        Controlled by <code x-text="field.env"></code>
+                                    </p>
+                                </template>
+                                <template x-if="fieldErrors[field.key]">
+                                    <p class="settings-field-error" :id="'setting-error-' + field.key"
+                                       x-text="fieldErrors[field.key]"></p>
+                                </template>
+                            </div>
+                        </template>
+                    </section>
+                </template>
+            </div>
+
+            <div class="settings-actions">
+                <button type="button" class="console-control" @click="save()" :disabled="busy">Save settings</button>
+                <button type="button" class="console-control console-control-primary"
+                        @click="applyAndRestart()" :disabled="busy">Apply and restart</button>
+                <span class="settings-status" role="status" x-text="status"></span>
+            </div>
+        </form>
+    </main>
+
+    <script>
+        function settingsPage() {
+            return {
+                loaded: false,
+                loadError: '',
+                fields: [],
+                groups: [],
+                values: {},
+                storedValues: {},
+                manifestManaged: false,  // true on supervised installs (locks manifest fields)
+                fieldErrors: {},
+                banner: '',
+                status: '',
+                busy: false,
+                applyMode: '',
+                applyCommand: '',
+                activeTab: 'basic',  // 'basic' (Settings tab) | 'advanced'
+                clearedKeys: {},  // secret fields explicitly cleared this session (send null on save)
+
+                async init() {
+                    try {
+                        const res = await fetch('/settings/schema');
+                        if (!res.ok) throw new Error('HTTP ' + res.status);
+                        const schema = await res.json();
+                        this.fields = schema.fields || [];
+                        this.groups = schema.groups || [];
+                        // Seed the editable model from the effective values.
+                        for (const f of this.fields) {
+                            this.values[f.key] = schema.values ? schema.values[f.key] : f.value;
+                            this.storedValues[f.key] = f.stored;
+                        }
+                        // The server tells us whether this is a supervised install
+                        // (docker/service); there manifest-managed knobs are baked
+                        // into the install manifest and cannot be changed via the GUI.
+                        this.manifestManaged = !!schema.supervised;
+                        this.loaded = true;
+                    } catch (e) {
+                        this.loadError = 'Failed to load settings: ' + e.message;
+                    }
+                },
+
+                fieldsIn(group) { return this.fields.filter(f => f.group === group && f.tier === this.activeTab); },
+
+                isLocked(field) { return (!!field.manifest_managed && this.manifestManaged) || !!field.env_override; },
+
+                activateTab(tab, moveFocus = false) {
+                    this.activeTab = tab;
+                    if (moveFocus) this.$refs[tab === 'basic' ? 'basicTab' : 'advancedTab'].focus();
+                },
+
+                descriptionIds(field) {
+                    const ids = [];
+                    if (field.help) ids.push('setting-help-' + field.key);
+                    if (this.isLocked(field)) ids.push('setting-lock-' + field.key);
+                    if (this.fieldErrors[field.key]) ids.push('setting-error-' + field.key);
+                    return ids.join(' ') || null;
+                },
+
+                isEmptyValue(value) { return value === '' || value === null || value === undefined; },
+
+                normalizedComparable(value) {
+                    return this.isEmptyValue(value) ? null : value;
+                },
+
+                editableValues() {
+                    // Send only changed, non-locked values. The server merges partial
+                    // updates; posting every effective default would freeze those
+                    // defaults into settings.json and change future upgrade behavior.
+                    // Explicit `null` clears a previously stored value.
+                    const out = {};
+                    for (const f of this.fields) {
+                        if (this.isLocked(f)) continue;
+                        if (this.clearedKeys[f.key]) { out[f.key] = null; continue; }
+                        let v = this.values[f.key];
+                        const stored = this.storedValues[f.key];
+                        const baseline = this.isEmptyValue(stored) ? f.default : stored;
+                        if (this.isEmptyValue(v)) {
+                            if (!this.isEmptyValue(stored)) out[f.key] = null;
+                            continue;
+                        }
+                        if (this.normalizedComparable(v) === this.normalizedComparable(baseline)) continue;
+                        out[f.key] = v;
+                    }
+                    return out;
+                },
+
+                async save() {
+                    this.busy = true; this.status = 'Saving…'; this.fieldErrors = {};
+                    try {
+                        const res = await fetch('/settings', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ values: this.editableValues() }),
+                        });
+                        const data = await res.json();
+                        if (res.status === 200) {
+                            this.status = 'Settings saved';
+                            const changed = data.changed_keys || [];
+                            this.banner = changed.length ? ('Restart the proxy to apply ' + changed.join(', ')) : 'Settings are up to date';
+                            this.applyMode = ''; this.applyCommand = '';
+                            this.clearedKeys = {};
+                        } else if (res.status === 422) {
+                            this.fieldErrors = data.field_errors || {};
+                            this.status = 'Review the highlighted fields';
+                        } else {
+                            this.status = data.error || ('Error ' + res.status);
+                        }
+                    } catch (e) {
+                        this.status = 'Save failed: ' + e.message;
+                    } finally {
+                        this.busy = false;
+                    }
+                },
+
+                async applyAndRestart() {
+                    this.busy = true; this.status = 'Applying…'; this.fieldErrors = {};
+                    try {
+                        const res = await fetch('/settings/apply', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ values: this.editableValues() }),
+                        });
+                        const data = await res.json();
+                        if (res.status === 422) {
+                            this.fieldErrors = data.field_errors || {};
+                            this.status = 'Review the highlighted fields'; return;
+                        }
+                        if (res.status === 400) {
+                            this.status = data.error || 'Bad request'; return;
+                        }
+                        this.applyMode = data.mode || '';
+                        if (data.restarted && data.mode === 'service') {
+                            this.banner = 'Restarting…';
+                            this.status = 'Waiting for the proxy to come back…';
+                            await this.pollHealth();
+                        } else if (data.mode === 'docker') {
+                            this.applyCommand = data.command || '';
+                            this.banner = 'Run this command on the host to apply saved settings';
+                            this.status = '';
+                        } else {
+                            this.banner = data.instruction || 'Restart the proxy to apply saved settings';
+                            this.status = '';
+                        }
+                    } catch (e) {
+                        this.status = 'Apply failed: ' + e.message;
+                    } finally {
+                        this.busy = false;
+                    }
+                },
+
+                async pollHealth() {
+                    // /health is the single source of truth that the proxy is back.
+                    const deadline = 40;  // ~60s at 1.5s intervals
+                    for (let i = 0; i < deadline; i++) {
+                        await new Promise(r => setTimeout(r, 1500));
+                        try {
+                            const res = await fetch('/health', { cache: 'no-store' });
+                            if (res.ok) {
+                                this.banner = '';
+                                this.status = 'Proxy restarted and settings applied';
+                                return;
+                            }
+                        } catch (e) { /* proxy still down: keep polling */ }
+                    }
+                    this.status = 'Timed out waiting for the proxy. Check the proxy logs.';
+                },
+            };
+        }
+    </script>
+</body>
+</html>

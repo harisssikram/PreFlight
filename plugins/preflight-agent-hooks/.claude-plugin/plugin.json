@@ -1,0 +1,15 @@
+{
+  "name": "preflight",
+  "version": "0.45.0",
+  "description": "Preflight startup hooks for Claude Code and GitHub Copilot CLI.",
+  "author": {
+    "name": "Headroom Contributors",
+    "url": "https://github.com/headroomlabs-ai/headroom"
+  },
+  "keywords": [
+    "preflight",
+    "hooks",
+    "claude-code",
+    "copilot-cli"
+  ]
+}

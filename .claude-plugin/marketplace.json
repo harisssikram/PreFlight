@@ -1,0 +1,65 @@
+{
+  "name": "preflight-marketplace",
+  "owner": {
+    "name": "Preflight Maintainers"
+  },
+  "metadata": {
+    "description": "Preflight marketplace for Claude Code and GitHub Copilot CLI plugins.",
+    "version": "0.45.0"
+  },
+  "plugins": [
+    {
+      "name": "preflight",
+      "source": "./plugins/preflight-agent-hooks",
+      "description": "Preflight startup hooks for Claude Code and GitHub Copilot CLI.",
+      "version": "0.45.0",
+      "author": {
+        "name": "Headroom Contributors",
+        "url": "https://github.com/headroomlabs-ai/headroom"
+      },
+      "keywords": [
+        "preflight",
+        "hooks",
+        "claude-code",
+        "copilot-cli"
+      ]
+    },
+    {
+      "name": "preflight-skill",
+      "source": "./plugins/preflight-skill",
+      "description": "Skill: add preflight-context compress() to a Python or TypeScript app to cut LLM input tokens (tool outputs, logs, JSON, chat history). No API key.",
+      "version": "0.45.0",
+      "author": {
+        "name": "Headroom Contributors",
+        "url": "https://github.com/headroomlabs-ai/headroom"
+      },
+      "keywords": [
+        "preflight",
+        "skill",
+        "token-cost",
+        "tool-outputs",
+        "context-window",
+        "claude-code",
+        "codex",
+        "copilot-cli"
+      ]
+    },
+    {
+      "name": "preflight-snip",
+      "source": "./plugins/preflight-snip",
+      "description": "Claude Code mod: watch Preflight snip tokens off every request, with an animated band, a /preflight log and a running total.",
+      "version": "0.45.0",
+      "author": {
+        "name": "Headroom Contributors",
+        "url": "https://github.com/headroomlabs-ai/headroom"
+      },
+      "keywords": [
+        "preflight",
+        "claude-code",
+        "tokens",
+        "compression",
+        "mod"
+      ]
+    }
+  ]
+}
